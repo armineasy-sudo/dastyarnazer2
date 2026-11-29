@@ -131,6 +131,7 @@ const planCtx = planCanvas.getContext("2d");
 
 let currentDir = "east";
 let lastIso = {x: 350, y: 240};
+let isDrawing = false;
 
 function getColor() {
   const s = document.getElementById("pipeSize").value;
@@ -145,7 +146,7 @@ function initIso() {
   isoCtx.fillStyle = "#0F172A";
   isoCtx.fillRect(0,0,isoCanvas.width,isoCanvas.height);
   drawGrid();
-  lastIso = {x: isoCanvas.width/2, y: isoCanvas.height/2};
+  lastIso = {x: isoCanvas.width / 2, y: isoCanvas.height / 2};
 }
 
 function initPlan() {
@@ -157,121 +158,134 @@ function drawGrid() {
   isoCtx.strokeStyle = "#1E293B";
   isoCtx.lineWidth = 1;
   const step = 40;
-  const a = Math.PI/6;
-  for(let y=0; y<isoCanvas.height; y+=step){
-    isoCtx.beginPath(); isoCtx.moveTo(0,y); isoCtx.lineTo(isoCanvas.width,y); isoCtx.stroke();
+  const a = Math.PI / 6;
+  for (let y = 0; y < isoCanvas.height; y += step) {
+    isoCtx.beginPath();
+    isoCtx.moveTo(0, y);
+    isoCtx.lineTo(isoCanvas.width, y);
+    isoCtx.stroke();
   }
-  for(let x=-100; x<isoCanvas.width+100; x+=step){
+  for (let x = -100; x < isoCanvas.width + 100; x += step) {
     isoCtx.beginPath();
     isoCtx.moveTo(x, isoCanvas.height);
-    isoCtx.lineTo(x + isoCanvas.height*Math.tan(a), 0);
+    isoCtx.lineTo(x + isoCanvas.height * Math.tan(a), 0);
     isoCtx.stroke();
     isoCtx.beginPath();
     isoCtx.moveTo(x, isoCanvas.height);
-    isoCtx.lineTo(x - isoCanvas.height*Math.tan(a), 0);
+    isoCtx.lineTo(x - isoCanvas.height * Math.tan(a), 0);
     isoCtx.stroke();
   }
 }
 
-function drawPipe(dir, len=90) {
+function drawPipe(dir, len = 80) {
   const angles = {
-    north: -Math.PI/6,
-    east: Math.PI/6,
-    south: Math.PI*5/6,
-    west: -Math.PI*5/6,
-    up: -Math.PI/2,
-    down: Math.PI/2
+    north: -Math.PI / 6,
+    east: Math.PI / 6,
+    south: Math.PI * 5 / 6,
+    west: -Math.PI * 5 / 6,
+    up: -Math.PI / 2,
+    down: Math.PI / 2
   };
   const ang = angles[dir] || 0;
-  const nx = lastIso.x + Math.cos(ang)*len;
-  const ny = lastIso.y + Math.sin(ang)*len;
+  const nx = lastIso.x + Math.cos(ang) * len;
+  const ny = lastIso.y + Math.sin(ang) * len;
 
   isoCtx.strokeStyle = getColor();
-  isoCtx.lineWidth = 5;
+  isoCtx.lineWidth = 6;
   isoCtx.lineCap = "round";
+  isoCtx.lineJoin = "round";
   isoCtx.beginPath();
   isoCtx.moveTo(lastIso.x, lastIso.y);
   isoCtx.lineTo(nx, ny);
   isoCtx.stroke();
 
-  // نقطه اتصال
-  isoCtx.fillStyle = "#fff";
+  isoCtx.fillStyle = "#ffffff";
   isoCtx.beginPath();
-  isoCtx.arc(nx, ny, 4, 0, Math.PI*2);
+  isoCtx.arc(nx, ny, 5, 0, Math.PI * 2);
   isoCtx.fill();
 
-  lastIso = {x: nx, y: ny};
+  lastIso = { x: nx, y: ny };
 }
 
 function addSymbol(type) {
-  const x = lastIso.x, y = lastIso.y;
-  isoCtx.strokeStyle = "#EF4444";
+  const x = lastIso.x;
+  const y = lastIso.y;
   isoCtx.lineWidth = 2.5;
-  isoCtx.fillStyle = "#EF4444";
-  isoCtx.font = "bold 12px Tahoma";
+  isoCtx.font = "bold 13px Tahoma";
 
   if (type === "elbow") {
     isoCtx.strokeStyle = getColor();
-    isoCtx.lineWidth = 4;
+    isoCtx.lineWidth = 5;
     isoCtx.beginPath();
-    isoCtx.arc(x, y, 26, Math.PI, Math.PI*1.5);
+    isoCtx.arc(x, y, 28, Math.PI, Math.PI * 1.5);
     isoCtx.stroke();
   } else if (type === "valve") {
-    // نماد شیر شبیه نقشه‌های رایج (مربع + خط)
-    isoCtx.strokeRect(x-14, y-8, 28, 16);
+    isoCtx.strokeStyle = "#EF4444";
+    isoCtx.strokeRect(x - 15, y - 9, 30, 18);
     isoCtx.beginPath();
-    isoCtx.moveTo(x-14, y);
-    isoCtx.lineTo(x+14, y);
+    isoCtx.moveTo(x - 15, y);
+    isoCtx.lineTo(x + 15, y);
     isoCtx.stroke();
-    isoCtx.fillText("V", x-4, y+4);
+    isoCtx.fillStyle = "#EF4444";
+    isoCtx.fillText("V", x - 4, y + 5);
   } else if (type === "meter") {
-    // کنتور گاز (M)
+    isoCtx.strokeStyle = "#10B981";
     isoCtx.beginPath();
-    isoCtx.arc(x, y, 18, 0, Math.PI*2);
+    isoCtx.arc(x, y, 20, 0, Math.PI * 2);
     isoCtx.stroke();
-    isoCtx.fillText("M", x-5, y+4);
+    isoCtx.fillStyle = "#10B981";
+    isoCtx.fillText("M", x - 5, y + 5);
   } else if (type === "consumer") {
-    // مصرف‌کننده (باکس ساده)
-    isoCtx.strokeRect(x-12, y-12, 24, 24);
-    isoCtx.fillText("C", x-4, y+4);
+    isoCtx.strokeStyle = "#F59E0B";
+    isoCtx.strokeRect(x - 14, y - 14, 28, 28);
+    isoCtx.fillStyle = "#F59E0B";
+    isoCtx.fillText("C", x - 4, y + 5);
   } else if (type === "label") {
-    // برچسب سایز لوله
     isoCtx.fillStyle = getColor();
-    isoCtx.fillText(getSizeText() + "\"", x+8, y-8);
+    isoCtx.fillText(getSizeText() + "\"", x + 10, y - 10);
   }
 }
 
 function addRiser(x, y) {
   planCtx.strokeStyle = "#F59E0B";
-  planCtx.lineWidth = 2.5;
+  planCtx.lineWidth = 3;
   planCtx.beginPath();
-  planCtx.arc(x, y, 13, 0, Math.PI*2);
+  planCtx.arc(x, y, 14, 0, Math.PI * 2);
   planCtx.stroke();
   planCtx.fillStyle = "#F59E0B";
-  planCtx.font = "bold 12px Tahoma";
-  planCtx.fillText("R", x-4, y+4);
+  planCtx.font = "bold 14px Tahoma";
+  planCtx.fillText("R", x - 5, y + 5);
 }
 
-function getPoint(canvas, e) {
-  const r = canvas.getBoundingClientRect();
-  const sx = canvas.width / r.width;
-  const sy = canvas.height / r.height;
-  let cx, cy;
-  if (e.touches && e.touches[0]) {
-    cx = e.touches[0].clientX;
-    cy = e.touches[0].clientY;
+// محاسبه دقیق مختصات با پشتیبانی از pointer events
+function getCanvasCoords(canvas, event) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+
+  let clientX, clientY;
+  if (event.touches && event.touches.length > 0) {
+    clientX = event.touches[0].clientX;
+    clientY = event.touches[0].clientY;
+  } else if (event.changedTouches && event.changedTouches.length > 0) {
+    clientX = event.changedTouches[0].clientX;
+    clientY = event.changedTouches[0].clientY;
   } else {
-    cx = e.clientX;
-    cy = e.clientY;
+    clientX = event.clientX;
+    clientY = event.clientY;
   }
-  return { x: (cx - r.left)*sx, y: (cy - r.top)*sy };
+
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top) * scaleY
+  };
 }
 
 function loadImageToCanvas(cvs, dataUrl) {
   const img = new Image();
   img.onload = () => {
     const ctx = cvs.getContext("2d");
-    ctx.clearRect(0,0,cvs.width,cvs.height);
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
     ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
   };
   img.src = dataUrl;
@@ -279,11 +293,13 @@ function loadImageToCanvas(cvs, dataUrl) {
 
 function updateScale() {
   const v = document.getElementById("scaleSelect").value;
-  document.getElementById("currentScale").textContent = v==="50" ? "۱:۵۰" : "۱:۱۰۰";
+  const el = document.getElementById("currentScale");
+  if (el) el.textContent = v === "50" ? "۱:۵۰" : "۱:۱۰۰";
 }
 
 function preparePrint() {
   const maps = document.getElementById("reportMaps");
+  if (!maps) return;
   maps.innerHTML = `
     <div style="text-align:center;margin:1rem 0;page-break-inside:avoid">
       <h3>پلان ۲بعدی</h3>
@@ -296,100 +312,107 @@ function preparePrint() {
   `;
 }
 
-// رویدادها
-["dirNorth","dirEast","dirSouth","dirWest","dirUp","dirDown"].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.onclick = () => {
-    currentDir = id.replace("dir","").toLowerCase();
-    drawPipe(currentDir);
-    saveCurrentProject();
-  };
-});
-
-function onIsoClick(e) {
+// ========== رویدادهای ترسیم (بازنویسی شده) ==========
+function handleIsoPointer(e) {
   e.preventDefault();
-  const p = getPoint(isoCanvas, e);
-  lastIso = p;
+  e.stopPropagation();
+  const coords = getCanvasCoords(isoCanvas, e);
+  lastIso = { x: coords.x, y: coords.y };
   drawPipe(currentDir);
   saveCurrentProject();
 }
-if (isoCanvas) {
-  isoCanvas.addEventListener("click", onIsoClick);
-  isoCanvas.addEventListener("touchend", onIsoClick, {passive:false});
-}
 
-function onPlanClick(e) {
+function handlePlanPointer(e) {
   e.preventDefault();
-  const p = getPoint(planCanvas, e);
-  addRiser(p.x, p.y);
+  e.stopPropagation();
+  const coords = getCanvasCoords(planCanvas, e);
+  addRiser(coords.x, coords.y);
   saveCurrentProject();
-}
-if (planCanvas) {
-  planCanvas.addEventListener("click", onPlanClick);
-  planCanvas.addEventListener("touchend", onPlanClick, {passive:false});
 }
 
-const addElbow = document.getElementById("addElbowBtn");
-if (addElbow) addElbow.onclick = () => { addSymbol("elbow"); saveCurrentProject(); };
-const addValve = document.getElementById("addValveBtn");
-if (addValve) addValve.onclick = () => { addSymbol("valve"); saveCurrentProject(); };
-const addMeter = document.getElementById("addMeterBtn");
-if (addMeter) addMeter.onclick = () => { addSymbol("meter"); saveCurrentProject(); };
-const addConsumer = document.getElementById("addConsumerBtn");
-if (addConsumer) addConsumer.onclick = () => { addSymbol("consumer"); saveCurrentProject(); };
-const addLabel = document.getElementById("addLabelBtn");
-if (addLabel) addLabel.onclick = () => { addSymbol("label"); saveCurrentProject(); };
-const addRiserBtn = document.getElementById("addRiserBtn");
-if (addRiserBtn) addRiserBtn.onclick = () => {
-  addRiser(planCanvas.width/2, planCanvas.height/2);
+if (isoCanvas) {
+  isoCanvas.style.touchAction = "none";
+  isoCanvas.addEventListener("pointerdown", handleIsoPointer);
+  isoCanvas.addEventListener("click", handleIsoPointer);
+}
+
+if (planCanvas) {
+  planCanvas.style.touchAction = "none";
+  planCanvas.addEventListener("pointerdown", handlePlanPointer);
+  planCanvas.addEventListener("click", handlePlanPointer);
+}
+
+// دکمه‌های جهت
+["dirNorth", "dirEast", "dirSouth", "dirWest", "dirUp", "dirDown"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener("click", () => {
+      currentDir = id.replace("dir", "").toLowerCase();
+      // نمایش جهت فعال (اختیاری)
+      document.querySelectorAll(".iso-controls button").forEach(b => b.style.opacity = "1");
+      el.style.opacity = "0.7";
+    });
+  }
+});
+
+// سایر دکمه‌ها
+function bindButton(id, handler) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", handler);
+}
+
+bindButton("addElbowBtn", () => { addSymbol("elbow"); saveCurrentProject(); });
+bindButton("addValveBtn", () => { addSymbol("valve"); saveCurrentProject(); });
+bindButton("addMeterBtn", () => { addSymbol("meter"); saveCurrentProject(); });
+bindButton("addConsumerBtn", () => { addSymbol("consumer"); saveCurrentProject(); });
+bindButton("addLabelBtn", () => { addSymbol("label"); saveCurrentProject(); });
+bindButton("addRiserBtn", () => {
+  addRiser(planCanvas.width / 2, planCanvas.height / 2);
   saveCurrentProject();
-};
-const drawGridBtn = document.getElementById("drawGridBtn");
-if (drawGridBtn) drawGridBtn.onclick = () => { drawGrid(); };
-const clearBtn = document.getElementById("clearCanvasBtn");
-if (clearBtn) clearBtn.onclick = () => {
+});
+bindButton("drawGridBtn", () => drawGrid());
+bindButton("clearCanvasBtn", () => {
   initIso();
   initPlan();
   saveCurrentProject();
-};
-const saveBtn = document.getElementById("saveIsoBtn");
-if (saveBtn) saveBtn.onclick = () => {
+});
+bindButton("saveIsoBtn", () => {
   saveCurrentProject();
-  alert("ذخیره شد");
-};
-const scaleSel = document.getElementById("scaleSelect");
-if (scaleSel) scaleSel.onchange = updateScale;
+  alert("نقشه ذخیره شد");
+});
+bindButton("scaleSelect", updateScale);
 
-// سایر رویدادها
+// رویدادهای پروژه و چک‌لیست
 const projSel = document.getElementById("projectSelect");
-if (projSel) projSel.onchange = e => {
+if (projSel) projSel.addEventListener("change", e => {
   currentProjectId = e.target.value;
   saveAll();
   loadCurrentProject();
   render();
-};
-const newBtn = document.getElementById("newProjectBtn");
-if (newBtn) newBtn.onclick = createNewProject;
-const delBtn = document.getElementById("deleteProjectBtn");
-if (delBtn) delBtn.onclick = deleteCurrentProject;
-["projectName","projectAddress","inspectorName","visitDate"].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.oninput = () => { saveCurrentProject(); render(); };
 });
+
+bindButton("newProjectBtn", createNewProject);
+bindButton("deleteProjectBtn", deleteCurrentProject);
+
+["projectName", "projectAddress", "inspectorName", "visitDate"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("input", () => { saveCurrentProject(); render(); });
+});
+
 const searchEl = document.getElementById("search");
-if (searchEl) searchEl.oninput = render;
+if (searchEl) searchEl.addEventListener("input", render);
 const catEl = document.getElementById("categoryFilter");
-if (catEl) catEl.onchange = render;
+if (catEl) catEl.addEventListener("change", render);
 const statEl = document.getElementById("statusFilter");
-if (statEl) statEl.onchange = render;
+if (statEl) statEl.addEventListener("change", render);
 const printBtn = document.getElementById("printBtn");
-if (printBtn) printBtn.onclick = () => {
+if (printBtn) printBtn.addEventListener("click", () => {
   preparePrint();
   setTimeout(() => window.print(), 300);
-};
+});
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
 // شروع
