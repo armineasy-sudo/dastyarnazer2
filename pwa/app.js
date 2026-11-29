@@ -131,7 +131,7 @@ const planCtx = planCanvas.getContext("2d");
 
 let currentDir = "east";
 let lastIso = {x: 350, y: 240};
-let isDrawing = false;
+let hasStartPoint = false;
 
 function getColor() {
   const s = document.getElementById("pipeSize").value;
@@ -147,6 +147,8 @@ function initIso() {
   isoCtx.fillRect(0,0,isoCanvas.width,isoCanvas.height);
   drawGrid();
   lastIso = {x: isoCanvas.width / 2, y: isoCanvas.height / 2};
+  hasStartPoint = false;
+  drawCurrentPoint();
 }
 
 function initPlan() {
@@ -177,7 +179,22 @@ function drawGrid() {
   }
 }
 
+function drawCurrentPoint() {
+  isoCtx.fillStyle = "#22D3EE";
+  isoCtx.beginPath();
+  isoCtx.arc(lastIso.x, lastIso.y, 6, 0, Math.PI * 2);
+  isoCtx.fill();
+  isoCtx.strokeStyle = "#fff";
+  isoCtx.lineWidth = 2;
+  isoCtx.stroke();
+}
+
 function drawPipe(dir, len = 80) {
+  if (!hasStartPoint) {
+    hasStartPoint = true;
+    return;
+  }
+
   const angles = {
     north: -Math.PI / 6,
     east: Math.PI / 6,
@@ -199,12 +216,8 @@ function drawPipe(dir, len = 80) {
   isoCtx.lineTo(nx, ny);
   isoCtx.stroke();
 
-  isoCtx.fillStyle = "#ffffff";
-  isoCtx.beginPath();
-  isoCtx.arc(nx, ny, 5, 0, Math.PI * 2);
-  isoCtx.fill();
-
   lastIso = { x: nx, y: ny };
+  drawCurrentPoint();
 }
 
 function addSymbol(type) {
@@ -244,6 +257,7 @@ function addSymbol(type) {
     isoCtx.fillStyle = getColor();
     isoCtx.fillText(getSizeText() + "\"", x + 10, y - 10);
   }
+  drawCurrentPoint();
 }
 
 function addRiser(x, y) {
@@ -257,7 +271,6 @@ function addRiser(x, y) {
   planCtx.fillText("R", x - 5, y + 5);
 }
 
-// محاسبه دقیق مختصات با پشتیبانی از pointer events
 function getCanvasCoords(canvas, event) {
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
@@ -312,12 +325,23 @@ function preparePrint() {
   `;
 }
 
-// ========== رویدادهای ترسیم (بازنویسی شده) ==========
+// ========== رویدادهای ترسیم وصل‌شونده ==========
 function handleIsoPointer(e) {
   e.preventDefault();
   e.stopPropagation();
   const coords = getCanvasCoords(isoCanvas, e);
-  lastIso = { x: coords.x, y: coords.y };
+
+  // اگر Shift نگه داشته باشد یا هنوز نقطه شروع ندارد، فقط نقطه فعلی را جابه‌جا می‌کند
+  if (e.shiftKey || !hasStartPoint) {
+    lastIso = { x: coords.x, y: coords.y };
+    hasStartPoint = true;
+    // نقطه را نمایش بده
+    drawCurrentPoint();
+    saveCurrentProject();
+    return;
+  }
+
+  // در غیر این صورت، از نقطه قبلی به سمت جهت انتخاب‌شده خط می‌کشد و وصل می‌شود
   drawPipe(currentDir);
   saveCurrentProject();
 }
@@ -333,29 +357,31 @@ function handlePlanPointer(e) {
 if (isoCanvas) {
   isoCanvas.style.touchAction = "none";
   isoCanvas.addEventListener("pointerdown", handleIsoPointer);
-  isoCanvas.addEventListener("click", handleIsoPointer);
 }
 
 if (planCanvas) {
   planCanvas.style.touchAction = "none";
   planCanvas.addEventListener("pointerdown", handlePlanPointer);
-  planCanvas.addEventListener("click", handlePlanPointer);
 }
 
-// دکمه‌های جهت
+// دکمه‌های جهت — هر کلیک یک قطعه وصل از نقطه فعلی می‌کشد
 ["dirNorth", "dirEast", "dirSouth", "dirWest", "dirUp", "dirDown"].forEach(id => {
   const el = document.getElementById(id);
   if (el) {
     el.addEventListener("click", () => {
       currentDir = id.replace("dir", "").toLowerCase();
-      // نمایش جهت فعال (اختیاری)
       document.querySelectorAll(".iso-controls button").forEach(b => b.style.opacity = "1");
       el.style.opacity = "0.7";
+
+      // مستقیم خط وصل بکش
+      if (hasStartPoint) {
+        drawPipe(currentDir);
+        saveCurrentProject();
+      }
     });
   }
 });
 
-// سایر دکمه‌ها
 function bindButton(id, handler) {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", handler);
@@ -380,9 +406,10 @@ bindButton("saveIsoBtn", () => {
   saveCurrentProject();
   alert("نقشه ذخیره شد");
 });
-bindButton("scaleSelect", updateScale);
 
-// رویدادهای پروژه و چک‌لیست
+const scaleSel = document.getElementById("scaleSelect");
+if (scaleSel) scaleSel.addEventListener("change", updateScale);
+
 const projSel = document.getElementById("projectSelect");
 if (projSel) projSel.addEventListener("change", e => {
   currentProjectId = e.target.value;
