@@ -125,9 +125,9 @@ function statusName(s){ return {NOT_COMPLETED:"بررسی‌نشده",COMPLETED:
 function setStatus(id,st){ const it=items.find(i=>i.id===id); if(it) it.status=st; saveCurrentProject(); render(); }
 function setNotes(id,n){ const it=items.find(i=>i.id===id); if(it) it.notes=n; saveCurrentProject(); }
 
-// ========== Drawing System (Connected like CAD) ==========
+// ========== Drawing System ==========
 let planStage, isoStage;
-let currentMode = "wall"; // wall | space | pipe
+let currentMode = "wall";
 let selectedLabel = null;
 let labelTransformer = null;
 let currentDir = "east";
@@ -197,7 +197,6 @@ function setupPlanEvents() {
   planStage.off("pointerdown");
   planStage.on("pointerdown", function (e) {
     if (currentMode === "space") {
-      // Click on empty area deselects
       if (e.target === planStage || e.target.getClassName() === "Layer") {
         deselectLabel();
       }
@@ -357,7 +356,7 @@ function preparePrint() {
   `;
 }
 
-// ========== Space Labels (Rotatable & Resizable) ==========
+// ========== Space Labels ==========
 function createSpaceLabel(text, x, y) {
   const layer = planStage.children[0];
   const group = new Konva.Group({
@@ -394,7 +393,6 @@ function createSpaceLabel(text, x, y) {
   group.add(bg);
   group.add(labelText);
 
-  // Double click to edit
   group.on("dblclick dbltap", function () {
     const newText = prompt("نام فضا را ویرایش کنید:", labelText.text());
     if (newText !== null && newText.trim() !== "") {
@@ -404,7 +402,6 @@ function createSpaceLabel(text, x, y) {
     }
   });
 
-  // Select on click
   group.on("click tap", function (e) {
     e.cancelBubble = true;
     selectLabel(group);
@@ -449,7 +446,192 @@ function deselectLabel() {
   if (planStage) planStage.children[0].batchDraw();
 }
 
-// Events
+// ========== Pipe Segment Menu ==========
+function openPipeModal() {
+  const modal = document.getElementById("pipeModal");
+  if (modal) modal.classList.add("active");
+  const mainSize = document.getElementById("pipeSize");
+  const modalSize = document.getElementById("modalPipeSize");
+  if (mainSize && modalSize) modalSize.value = mainSize.value;
+}
+
+function closePipeModal() {
+  const modal = document.getElementById("pipeModal");
+  if (modal) modal.classList.remove("active");
+}
+
+function drawPipeSegment(size, direction, lengthCm, isIso) {
+  const stage = isIso ? isoStage : planStage;
+  const lastPoint = isIso ? isoLastPoint : planLastPoint;
+  if (!stage || !lastPoint) {
+    alert("ابتدا نقطه شروع را با کلیک مشخص کنید");
+    return;
+  }
+
+  const ppm = getPixelsPerMeter();
+  const lenPx = (lengthCm / 100) * ppm;
+
+  let endX, endY;
+  if (isIso) {
+    const vec = isoVectors[direction] || isoVectors.east;
+    endX = lastPoint.x + vec.x * lenPx;
+    endY = lastPoint.y + vec.y * lenPx;
+  } else {
+    if (direction === "east") { endX = lastPoint.x + lenPx; endY = lastPoint.y; }
+    else if (direction === "west") { endX = lastPoint.x - lenPx; endY = lastPoint.y; }
+    else if (direction === "north") { endX = lastPoint.x; endY = lastPoint.y - lenPx; }
+    else if (direction === "south") { endX = lastPoint.x; endY = lastPoint.y + lenPx; }
+    else { endX = lastPoint.x + lenPx; endY = lastPoint.y; }
+  }
+
+  const layer = stage.children[0];
+  const color = {"1/2":"#3B82F6","3/4":"#10B981","1":"#F59E0B","1.5":"#EF4444","2":"#8B5CF6"}[size] || "#3B82F6";
+
+  const line = new Konva.Line({
+    points: [lastPoint.x, lastPoint.y, endX, endY],
+    stroke: color,
+    strokeWidth: isIso ? 6 : 5,
+    lineCap: "round",
+    lineJoin: "round"
+  });
+  layer.add(line);
+
+  const midX = (lastPoint.x + endX) / 2;
+  const midY = (lastPoint.y + endY) / 2;
+  const label = new Konva.Text({
+    x: midX + 6,
+    y: midY - 14,
+    text: lengthCm + " cm",
+    fontSize: 11,
+    fill: "#F1F5F9"
+  });
+  layer.add(label);
+
+  if (isIso) {
+    isoLastPoint = { x: endX, y: endY };
+    updateMarker(stage, isoLastPoint, true);
+  } else {
+    planLastPoint = { x: endX, y: endY };
+    updateMarker(stage, planLastPoint, false);
+  }
+
+  layer.batchDraw();
+  saveCurrentProject();
+}
+
+// ========== Chimney & Air Vent ==========
+function createChimney(x, y, diameter, isPackage) {
+  if (!planStage) return;
+  const layer = planStage.children[0];
+  const group = new Konva.Group({
+    x: x || planStage.width() / 2,
+    y: y || planStage.height() / 2,
+    draggable: true,
+    name: "chimney"
+  });
+
+  const circle = new Konva.Circle({
+    radius: 14,
+    stroke: isPackage ? "#10B981" : "#EF4444",
+    strokeWidth: 3,
+    fill: "rgba(15, 23, 42, 0.6)"
+  });
+  group.add(circle);
+
+  const diaText = new Konva.Text({
+    x: -20,
+    y: 18,
+    text: diameter || "Ø10",
+    fontSize: 12,
+    fill: isPackage ? "#10B981" : "#EF4444",
+    fontStyle: "bold",
+    name: "chimneyDia"
+  });
+  group.add(diaText);
+
+  if (isPackage) {
+    const arrow = new Konva.Arrow({
+      points: [0, -18, 0, -40],
+      pointerLength: 8,
+      pointerWidth: 8,
+      fill: "#10B981",
+      stroke: "#10B981",
+      strokeWidth: 2
+    });
+    group.add(arrow);
+  }
+
+  group.on("dblclick dbltap", function () {
+    const newDia = prompt("قطر دودکش را وارد کنید:", diaText.text());
+    if (newDia !== null && newDia.trim() !== "") {
+      diaText.text(newDia.trim());
+      layer.batchDraw();
+      saveCurrentProject();
+    }
+  });
+
+  layer.add(group);
+  layer.batchDraw();
+  saveCurrentProject();
+  return group;
+}
+
+function createAirVent(x, y) {
+  if (!planStage) return;
+  const layer = planStage.children[0];
+  const group = new Konva.Group({
+    x: x || planStage.width() / 2,
+    y: y || planStage.height() / 2,
+    draggable: true,
+    name: "airVent"
+  });
+
+  const rect = new Konva.Rect({
+    x: -20,
+    y: -10,
+    width: 40,
+    height: 20,
+    stroke: "#3B82F6",
+    strokeWidth: 2,
+    fill: "rgba(15, 23, 42, 0.6)",
+    cornerRadius: 3
+  });
+  group.add(rect);
+
+  for (let i = -12; i <= 12; i += 8) {
+    group.add(new Konva.Line({
+      points: [i, -6, i, 6],
+      stroke: "#3B82F6",
+      strokeWidth: 1
+    }));
+  }
+
+  const ventText = new Konva.Text({
+    x: -90,
+    y: 16,
+    text: "۲ عدد دریچه ۱۰×۱۵ به هوای آزاد",
+    fontSize: 11,
+    fill: "#3B82F6",
+    name: "ventText"
+  });
+  group.add(ventText);
+
+  group.on("dblclick dbltap", function () {
+    const newText = prompt("متن دریچه را ویرایش کنید:", ventText.text());
+    if (newText !== null && newText.trim() !== "") {
+      ventText.text(newText.trim());
+      layer.batchDraw();
+      saveCurrentProject();
+    }
+  });
+
+  layer.add(group);
+  layer.batchDraw();
+  saveCurrentProject();
+  return group;
+}
+
+// ========== Events ==========
 function bindButton(id, handler) {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", handler);
@@ -463,7 +645,7 @@ bindButton("modeWall", () => {
 });
 bindButton("modeSpace", () => {
   currentMode = "space";
-  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active");
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
   document.getElementById("modeSpace").classList.add("active");
 });
 bindButton("modePipe", () => {
@@ -504,49 +686,50 @@ bindButton("editLabelBtn", () => {
     }
   }
 });
-bindButton("addLabelBtn", () => addSymbol("label"));
 
-bindButton("clearCanvasBtn", () => {
-  if (confirm("پاک کردن هر دو بوم؟")) {
-    if (planStage) { planStage.destroy(); initPlanStage(); }
-    if (isoStage) { isoStage.destroy(); initIsoStage(); }
-    saveCurrentProject();
-  }
+// New buttons
+bindButton("openPipeMenuBtn", openPipeModal);
+bindButton("addChimneyBtn", () => createChimney(null, null, "Ø10", false));
+bindButton("addPackageChimneyBtn", () => createChimney(null, null, "Ø15", true));
+bindButton("addAirVentBtn", () => createAirVent());
+
+// Modal buttons
+const confirmBtn = document.getElementById("confirmPipeBtn");
+if (confirmBtn) confirmBtn.addEventListener("click", () => {
+  const size = document.getElementById("modalPipeSize").value;
+  const dir = document.getElementById("modalDirection").value;
+  const len = parseFloat(document.getElementById("modalLength").value) || 100;
+  const isIso = currentMode === "pipe";
+  drawPipeSegment(size, dir, len, isIso);
+  closePipeModal();
 });
-bindButton("saveIsoBtn", () => { saveCurrentProject(); alert("ذخیره شد"); });
 
-document.getElementById("scaleSelect")?.addEventListener("change", () => {});
+const cancelBtn = document.getElementById("cancelPipeBtn");
+if (cancelBtn) cancelBtn.addEventListener("click", closePipeModal);
 
-document.getElementById("projectSelect")?.addEventListener("change", e => {
-  currentProjectId = e.target.value;
+// Project buttons
+bindButton("newProjectBtn", createNewProject);
+bindButton("deleteProjectBtn", deleteCurrentProject);
+document.getElementById("projectSelect")?.addEventListener("change", function() {
+  currentProjectId = this.value;
   saveAll();
   loadCurrentProject();
   render();
 });
 
-bindButton("newProjectBtn", createNewProject);
-bindButton("deleteProjectBtn", deleteCurrentProject);
-
-["projectName","projectAddress","inspectorName","visitDate"].forEach(id => {
+// Search and filters
+["search", "categoryFilter", "statusFilter"].forEach(id => {
   const el = document.getElementById(id);
-  if (el) el.addEventListener("input", () => { saveCurrentProject(); render(); });
+  if (el) el.addEventListener("input", render);
 });
 
-document.getElementById("search")?.addEventListener("input", render);
-document.getElementById("categoryFilter")?.addEventListener("change", render);
-document.getElementById("statusFilter")?.addEventListener("change", render);
-document.getElementById("printBtn")?.addEventListener("click", () => {
+// Print
+bindButton("printBtn", () => {
   preparePrint();
-  setTimeout(() => window.print(), 400);
+  window.print();
 });
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
-}
-
-// Start
-initPlanStage();
-initIsoStage();
+// Init
 if (!projects.length) createNewProject();
 else {
   renderProjectSelect();
