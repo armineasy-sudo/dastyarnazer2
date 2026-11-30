@@ -7,6 +7,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
   <meta name="theme-color" content="#0F172A">
+  <script src="https://unpkg.com/konva@9/konva.min.js"></script>
 </head>
 <body>
   <header>
@@ -40,7 +41,7 @@
       <h2>ابزارهای مهندسی مکانیک</h2>
 
       <div class="tool-card">
-        <h3>📐 ابزار ترسیم ایزومتریک گاز + پلان ۲بعدی</h3>
+        <h3>📐 ابزار ترسیم پلان معماری + ایزومتریک گاز</h3>
         <div class="iso-controls">
           <select id="scaleSelect">
             <option value="100">مقیاس ۱:۱۰۰</option>
@@ -53,6 +54,8 @@
             <option value="1.5">۱½ اینچ</option>
             <option value="2">۲ اینچ</option>
           </select>
+          <button id="modeWall">دیوار پلان</button>
+          <button id="modePipe">لوله ایزومتریک</button>
           <button id="dirNorth">شمال</button>
           <button id="dirEast">شرق</button>
           <button id="dirSouth">جنوب</button>
@@ -61,38 +64,33 @@
           <button id="dirDown">پایین</button>
           <button id="addElbowBtn">زانویی</button>
           <button id="addValveBtn">شیر</button>
-          <button id="addMeterBtn">کنتور (M)</button>
-          <button id="addRiserBtn">رایزر (R)</button>
+          <button id="addMeterBtn">کنتور</button>
+          <button id="addRiserBtn">رایزر</button>
           <button id="addConsumerBtn">مصرف‌کننده</button>
-          <button id="addLabelBtn">برچسب سایز</button>
-          <button id="drawGridBtn">شبکه</button>
           <button id="clearCanvasBtn">پاک کردن</button>
           <button id="saveIsoBtn">ذخیره</button>
         </div>
 
         <div class="iso-layout">
           <div class="plan-panel">
-            <h4>پلان ۲بعدی (محل رایزرها)</h4>
-            <canvas id="planCanvas" width="500" height="350"></canvas>
+            <h4>پلان ۲بعدی معماری</h4>
+            <div id="planContainer" style="width:100%; height:350px; background:#0F172A; border:2px solid #334155; border-radius:8px;"></div>
           </div>
           <div class="iso-panel">
-            <h4>نمای ایزومتریک</h4>
-            <canvas id="isoCanvas" width="700" height="480"></canvas>
+            <h4>نمای ایزومتریک گاز</h4>
+            <div id="isoContainer" style="width:100%; height:480px; background:#0F172A; border:2px solid #334155; border-radius:8px;"></div>
           </div>
         </div>
 
         <p class="legend">
-          <strong>راهنمای ترسیم وصل‌شونده:</strong><br>
-          1. روی نقشه کلیک کنید تا نقطه شروع (دایره آبی) قرار گیرد.<br>
-          2. جهت را انتخاب کنید → خط از نقطه قبلی وصل می‌شود.<br>
-          3. برای شروع خط جدید: Shift + کلیک<br>
+          <strong>راهنما:</strong> ابتدا حالت را انتخاب کنید (دیوار یا لوله). برای خطوط وصل‌شونده کلیک کنید و بکشید. جهت لوله را با دکمه‌ها تنظیم کنید.
           مقیاس: <strong id="currentScale">۱:۱۰۰</strong>
         </p>
       </div>
 
       <div class="tool-card">
         <h3>محاسبات سریع</h3>
-        <p>به زودی: سایز لوله، افت فشار، مصرف گاز</p>
+        <p>به زودی اضافه می‌شود.</p>
       </div>
     </section>
 

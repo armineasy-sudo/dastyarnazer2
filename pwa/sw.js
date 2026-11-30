@@ -1,4 +1,4 @@
-const CACHE = "hamyar-nazer-v7";
+const CACHE = "hamyar-nazer-v8";
 const ASSETS = [
   "./",
   "./index.html",
