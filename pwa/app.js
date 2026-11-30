@@ -1,4 +1,4 @@
-// چک‌لیست پایه (ساده نگه داشته شد)
+// چک‌لیست پایه
 const checklistData = [
   { id: 1, category: "SAFETY", title: "حضور مجری ذی‌صلاح", priority: "CRITICAL", regulation: "مبحث ۲", status: "NOT_COMPLETED", notes: "" },
   { id: 2, category: "SAFETY", title: "کلاه ایمنی", priority: "CRITICAL", regulation: "مبحث ۱۲", status: "NOT_COMPLETED", notes: "" },
@@ -57,11 +57,11 @@ function loadCurrentProject() {
   document.getElementById("visitDate").value = p.date || "";
 
   if (p.planJson) {
-    try { planStage = Konva.Node.create(p.planJson, "planContainer"); } catch(e) { initPlanStage(); }
+    try { planStage = Konva.Node.create(p.planJson, "planContainer"); setupPlanEvents(); } catch(e) { initPlanStage(); }
   } else initPlanStage();
 
   if (p.isoJson) {
-    try { isoStage = Konva.Node.create(p.isoJson, "isoContainer"); } catch(e) { initIsoStage(); }
+    try { isoStage = Konva.Node.create(p.isoJson, "isoContainer"); setupIsoEvents(); } catch(e) { initIsoStage(); }
   } else initIsoStage();
 }
 
@@ -125,141 +125,210 @@ function statusName(s){ return {NOT_COMPLETED:"بررسی‌نشده",COMPLETED:
 function setStatus(id,st){ const it=items.find(i=>i.id===id); if(it) it.status=st; saveCurrentProject(); render(); }
 function setNotes(id,n){ const it=items.find(i=>i.id===id); if(it) it.notes=n; saveCurrentProject(); }
 
-// ========== Konva Stages ==========
+// ========== Drawing System (Connected like CAD) ==========
 let planStage, isoStage;
-let currentMode = "pipe"; // wall | pipe
+let currentMode = "wall"; // wall | pipe
 let currentDir = "east";
-let isDrawing = false;
-let currentLine = null;
+let planLastPoint = null;
+let isoLastPoint = null;
+let planMarker = null;
+let isoMarker = null;
 
-function getColor() {
+const isoVectors = {
+  east:  { x:  0.866, y:  0.5 },
+  west:  { x: -0.866, y: -0.5 },
+  north: { x: -0.866, y:  0.5 },
+  south: { x:  0.866, y: -0.5 },
+  up:    { x:  0,     y: -1   },
+  down:  { x:  0,     y:  1   }
+};
+
+function getPipeColor() {
   const s = document.getElementById("pipeSize").value;
   return {"1/2":"#3B82F6","3/4":"#10B981","1":"#F59E0B","1.5":"#EF4444","2":"#8B5CF6"}[s] || "#3B82F6";
 }
 
+function getPixelsPerMeter() {
+  const scale = parseInt(document.getElementById("scaleSelect").value) || 100;
+  return scale === 50 ? 60 : 40;
+}
+
+function updateMarker(stage, point, isIso) {
+  const layer = stage.findOne("Layer") || stage.children[0];
+  if (isIso) {
+    if (isoMarker) isoMarker.destroy();
+    if (point) {
+      isoMarker = new Konva.Circle({ x: point.x, y: point.y, radius: 6, fill: "#3B82F6", stroke: "#fff", strokeWidth: 2 });
+      layer.add(isoMarker);
+    }
+  } else {
+    if (planMarker) planMarker.destroy();
+    if (point) {
+      planMarker = new Konva.Circle({ x: point.x, y: point.y, radius: 6, fill: "#10B981", stroke: "#fff", strokeWidth: 2 });
+      layer.add(planMarker);
+    }
+  }
+  layer.batchDraw();
+}
+
 function initPlanStage() {
   const container = document.getElementById("planContainer");
-  planStage = new Konva.Stage({
-    container: "planContainer",
-    width: container.clientWidth || 500,
-    height: 350
-  });
+  const w = container.clientWidth || 500;
+  const h = 420;
+  planStage = new Konva.Stage({ container: "planContainer", width: w, height: h });
   const layer = new Konva.Layer();
   planStage.add(layer);
 
-  // شبکه ساده
-  const grid = new Konva.Line({
-    points: [],
-    stroke: "#1E293B",
-    strokeWidth: 1
-  });
-  // می‌توان شبکه را با خطوط متعدد ساخت
-  for (let i = 0; i < 500; i += 40) {
-    layer.add(new Konva.Line({ points: [i, 0, i, 350], stroke: "#1E293B", strokeWidth: 1 }));
-    layer.add(new Konva.Line({ points: [0, i, 500, i], stroke: "#1E293B", strokeWidth: 1 }));
+  const ppm = getPixelsPerMeter();
+  for (let x = 0; x < w; x += ppm) {
+    layer.add(new Konva.Line({ points: [x, 0, x, h], stroke: "#1E293B", strokeWidth: 1 }));
+  }
+  for (let y = 0; y < h; y += ppm) {
+    layer.add(new Konva.Line({ points: [0, y, w, y], stroke: "#1E293B", strokeWidth: 1 }));
   }
   layer.draw();
+  planLastPoint = null;
+  setupPlanEvents();
+}
 
-  planStage.on("mousedown touchstart", function (e) {
+function setupPlanEvents() {
+  planStage.off("pointerdown");
+  planStage.on("pointerdown", function (e) {
     if (currentMode !== "wall") return;
-    isDrawing = true;
     const pos = planStage.getPointerPosition();
-    currentLine = new Konva.Line({
+    if (!pos) return;
+    const isNew = e.evt.shiftKey || window._forceNewLine;
+    window._forceNewLine = false;
+
+    if (!planLastPoint || isNew) {
+      planLastPoint = { x: pos.x, y: pos.y };
+      updateMarker(planStage, planLastPoint, false);
+      return;
+    }
+
+    let endX = pos.x, endY = pos.y;
+    if (currentDir === "east" || currentDir === "west") endY = planLastPoint.y;
+    else endX = planLastPoint.x;
+
+    const layer = planStage.children[0];
+    const line = new Konva.Line({
+      points: [planLastPoint.x, planLastPoint.y, endX, endY],
       stroke: "#CBD5E1",
-      strokeWidth: 4,
-      points: [pos.x, pos.y, pos.x, pos.y],
+      strokeWidth: 5,
       lineCap: "round",
       lineJoin: "round"
     });
-    layer.add(currentLine);
-  });
-
-  planStage.on("mousemove touchmove", function (e) {
-    if (!isDrawing || !currentLine) return;
-    const pos = planStage.getPointerPosition();
-    const newPoints = currentLine.points().slice();
-    newPoints[2] = pos.x;
-    newPoints[3] = pos.y;
-    currentLine.points(newPoints);
+    layer.add(line);
+    planLastPoint = { x: endX, y: endY };
+    updateMarker(planStage, planLastPoint, false);
     layer.batchDraw();
-  });
-
-  planStage.on("mouseup touchend", function () {
-    isDrawing = false;
-    currentLine = null;
     saveCurrentProject();
   });
 }
 
 function initIsoStage() {
   const container = document.getElementById("isoContainer");
-  isoStage = new Konva.Stage({
-    container: "isoContainer",
-    width: container.clientWidth || 700,
-    height: 480
-  });
+  const w = container.clientWidth || 700;
+  const h = 480;
+  isoStage = new Konva.Stage({ container: "isoContainer", width: w, height: h });
   const layer = new Konva.Layer();
   isoStage.add(layer);
 
-  // شبکه ایزومتریک ساده
   const step = 40;
-  const angle = Math.PI / 6;
-  for (let y = 0; y < 480; y += step) {
-    layer.add(new Konva.Line({ points: [0, y, 700, y], stroke: "#1E293B", strokeWidth: 1 }));
+  const ang = Math.PI / 6;
+  for (let y = 0; y < h; y += step) {
+    layer.add(new Konva.Line({ points: [0, y, w, y], stroke: "#1E293B", strokeWidth: 1 }));
   }
-  for (let x = -100; x < 800; x += step) {
-    layer.add(new Konva.Line({
-      points: [x, 480, x + 480 * Math.tan(angle), 0],
-      stroke: "#1E293B", strokeWidth: 1
-    }));
-    layer.add(new Konva.Line({
-      points: [x, 480, x - 480 * Math.tan(angle), 0],
-      stroke: "#1E293B", strokeWidth: 1
-    }));
+  for (let x = -200; x < w + 200; x += step) {
+    layer.add(new Konva.Line({ points: [x, h, x + h * Math.tan(ang), 0], stroke: "#1E293B", strokeWidth: 1 }));
+    layer.add(new Konva.Line({ points: [x, h, x - h * Math.tan(ang), 0], stroke: "#1E293B", strokeWidth: 1 }));
   }
   layer.draw();
+  isoLastPoint = null;
+  setupIsoEvents();
+}
 
-  isoStage.on("mousedown touchstart", function (e) {
+function setupIsoEvents() {
+  isoStage.off("pointerdown");
+  isoStage.on("pointerdown", function (e) {
     if (currentMode !== "pipe") return;
-    isDrawing = true;
     const pos = isoStage.getPointerPosition();
-    currentLine = new Konva.Line({
-      stroke: getColor(),
+    if (!pos) return;
+    const isNew = e.evt.shiftKey || window._forceNewLine;
+    window._forceNewLine = false;
+
+    if (!isoLastPoint || isNew) {
+      isoLastPoint = { x: pos.x, y: pos.y };
+      updateMarker(isoStage, isoLastPoint, true);
+      return;
+    }
+
+    const vec = isoVectors[currentDir] || isoVectors.east;
+    const dx = pos.x - isoLastPoint.x;
+    const dy = pos.y - isoLastPoint.y;
+    const proj = dx * vec.x + dy * vec.y;
+    const len = Math.max(20, Math.abs(proj));
+    const endX = isoLastPoint.x + vec.x * len * Math.sign(proj || 1);
+    const endY = isoLastPoint.y + vec.y * len * Math.sign(proj || 1);
+
+    const layer = isoStage.children[0];
+    const line = new Konva.Line({
+      points: [isoLastPoint.x, isoLastPoint.y, endX, endY],
+      stroke: getPipeColor(),
       strokeWidth: 6,
-      points: [pos.x, pos.y, pos.x, pos.y],
       lineCap: "round",
       lineJoin: "round"
     });
-    layer.add(currentLine);
-  });
+    layer.add(line);
 
-  isoStage.on("mousemove touchmove", function (e) {
-    if (!isDrawing || !currentLine) return;
-    const pos = isoStage.getPointerPosition();
-    // محدود به جهت انتخاب‌شده (ساده)
-    let dx = pos.x - currentLine.points()[0];
-    let dy = pos.y - currentLine.points()[1];
-    if (currentDir === "east" || currentDir === "west") dy = 0;
-    else if (currentDir === "north" || currentDir === "south") dx = 0;
-    else if (currentDir === "up" || currentDir === "down") {
-      // می‌توان منطق بهتر اضافه کرد
-    }
-    const newPoints = [currentLine.points()[0], currentLine.points()[1], currentLine.points()[0] + dx, currentLine.points()[1] + dy];
-    currentLine.points(newPoints);
+    const midX = (isoLastPoint.x + endX) / 2;
+    const midY = (isoLastPoint.y + endY) / 2;
+    const label = new Konva.Text({
+      x: midX + 8,
+      y: midY - 14,
+      text: Math.round(len / 4) + "cm",
+      fontSize: 12,
+      fill: "#F1F5F9"
+    });
+    layer.add(label);
+
+    isoLastPoint = { x: endX, y: endY };
+    updateMarker(isoStage, isoLastPoint, true);
     layer.batchDraw();
-  });
-
-  isoStage.on("mouseup touchend", function () {
-    isDrawing = false;
-    currentLine = null;
     saveCurrentProject();
   });
 }
 
-function updateScale() {
-  const v = document.getElementById("scaleSelect").value;
-  const el = document.getElementById("currentScale");
-  if (el) el.textContent = v === "50" ? "۱:۵۰" : "۱:۱۰۰";
+function addSymbol(type) {
+  const isIso = currentMode === "pipe";
+  const stage = isIso ? isoStage : planStage;
+  const point = isIso ? isoLastPoint : planLastPoint;
+  if (!stage || !point) { alert("ابتدا نقطه شروع را با کلیک مشخص کنید"); return; }
+  const layer = stage.children[0];
+  const group = new Konva.Group({ x: point.x, y: point.y });
+
+  if (type === "elbow") {
+    group.add(new Konva.Arc({ innerRadius: 8, outerRadius: 12, angle: 90, fill: getPipeColor(), rotation: 45 }));
+  } else if (type === "valve") {
+    group.add(new Konva.Rect({ x: -8, y: -8, width: 16, height: 16, stroke: "#fff", strokeWidth: 2 }));
+    group.add(new Konva.Text({ x: -5, y: -8, text: "V", fontSize: 14, fill: "#fff" }));
+  } else if (type === "meter") {
+    group.add(new Konva.Circle({ radius: 14, stroke: "#F59E0B", strokeWidth: 3 }));
+    group.add(new Konva.Text({ x: -6, y: -8, text: "M", fontSize: 16, fill: "#F59E0B", fontStyle: "bold" }));
+  } else if (type === "riser") {
+    group.add(new Konva.Circle({ radius: 12, stroke: "#EF4444", strokeWidth: 3 }));
+    group.add(new Konva.Text({ x: -5, y: -7, text: "R", fontSize: 16, fill: "#EF4444", fontStyle: "bold" }));
+  } else if (type === "consumer") {
+    const t = document.getElementById("consumerType").value;
+    group.add(new Konva.Rect({ x: -16, y: -12, width: 32, height: 24, stroke: "#10B981", strokeWidth: 2, cornerRadius: 4 }));
+    group.add(new Konva.Text({ x: -10, y: -6, text: t, fontSize: 14, fill: "#10B981", fontStyle: "bold" }));
+  } else if (type === "label") {
+    const size = document.getElementById("pipeSize").value;
+    group.add(new Konva.Text({ x: 10, y: -10, text: size + "″", fontSize: 13, fill: "#fff" }));
+  }
+  layer.add(group);
+  layer.batchDraw();
+  saveCurrentProject();
 }
 
 function preparePrint() {
@@ -269,55 +338,63 @@ function preparePrint() {
   const isoData = isoStage ? isoStage.toDataURL() : "";
   maps.innerHTML = `
     <div style="text-align:center;margin:1rem 0;page-break-inside:avoid">
-      <h3>پلان ۲بعدی</h3>
+      <h3>پلان ۲بعدی معماری</h3>
       <img src="${planData}" style="max-width:90%;border:1px solid #999">
     </div>
     <div style="text-align:center;margin:1rem 0;page-break-inside:avoid">
-      <h3>ایزومتریک</h3>
+      <h3>نمای ایزومتریک گاز</h3>
       <img src="${isoData}" style="max-width:90%;border:1px solid #999">
     </div>
   `;
 }
 
-// رویدادها
+// Events
 function bindButton(id, handler) {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", handler);
 }
 
-bindButton("modeWall", () => { currentMode = "wall"; });
-bindButton("modePipe", () => { currentMode = "pipe"; });
+bindButton("modeWall", () => {
+  currentMode = "wall";
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("modeWall").classList.add("active");
+});
+bindButton("modePipe", () => {
+  currentMode = "pipe";
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("modePipe").classList.add("active");
+});
+
+bindButton("newLineBtn", () => { window._forceNewLine = true; alert("حالت خط جدید فعال شد. روی بوم کلیک کنید."); });
 
 ["dirNorth","dirEast","dirSouth","dirWest","dirUp","dirDown"].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", () => {
     currentDir = id.replace("dir","").toLowerCase();
     document.querySelectorAll(".iso-controls button").forEach(b => b.style.opacity = "1");
-    el.style.opacity = "0.7";
+    el.style.opacity = "0.65";
   });
 });
 
-bindButton("addElbowBtn", () => { /* نماد زانویی را می‌توان بهتر کرد */ alert("زانویی به زودی اضافه می‌شود"); });
-bindButton("addValveBtn", () => { alert("شیر به زودی اضافه می‌شود"); });
-bindButton("addMeterBtn", () => { alert("کنتور به زودی اضافه می‌شود"); });
-bindButton("addRiserBtn", () => { alert("رایزر به زودی اضافه می‌شود"); });
-bindButton("addConsumerBtn", () => { alert("مصرف‌کننده به زودی اضافه می‌شود"); });
+bindButton("addElbowBtn", () => addSymbol("elbow"));
+bindButton("addValveBtn", () => addSymbol("valve"));
+bindButton("addMeterBtn", () => addSymbol("meter"));
+bindButton("addRiserBtn", () => addSymbol("riser"));
+bindButton("addConsumerBtn", () => addSymbol("consumer"));
+bindButton("addLabelBtn", () => addSymbol("label"));
 
 bindButton("clearCanvasBtn", () => {
-  if (planStage) { planStage.destroy(); initPlanStage(); }
-  if (isoStage) { isoStage.destroy(); initIsoStage(); }
-  saveCurrentProject();
+  if (confirm("پاک کردن هر دو بوم؟")) {
+    if (planStage) { planStage.destroy(); initPlanStage(); }
+    if (isoStage) { isoStage.destroy(); initIsoStage(); }
+    saveCurrentProject();
+  }
 });
-bindButton("saveIsoBtn", () => {
-  saveCurrentProject();
-  alert("ذخیره شد");
-});
+bindButton("saveIsoBtn", () => { saveCurrentProject(); alert("ذخیره شد"); });
 
-const scaleSel = document.getElementById("scaleSelect");
-if (scaleSel) scaleSel.addEventListener("change", updateScale);
+document.getElementById("scaleSelect")?.addEventListener("change", () => {});
 
-const projSel = document.getElementById("projectSelect");
-if (projSel) projSel.addEventListener("change", e => {
+document.getElementById("projectSelect")?.addEventListener("change", e => {
   currentProjectId = e.target.value;
   saveAll();
   loadCurrentProject();
@@ -332,26 +409,21 @@ bindButton("deleteProjectBtn", deleteCurrentProject);
   if (el) el.addEventListener("input", () => { saveCurrentProject(); render(); });
 });
 
-const searchEl = document.getElementById("search");
-if (searchEl) searchEl.addEventListener("input", render);
-const catEl = document.getElementById("categoryFilter");
-if (catEl) catEl.addEventListener("change", render);
-const statEl = document.getElementById("statusFilter");
-if (statEl) statEl.addEventListener("change", render);
-const printBtn = document.getElementById("printBtn");
-if (printBtn) printBtn.addEventListener("click", () => {
+document.getElementById("search")?.addEventListener("input", render);
+document.getElementById("categoryFilter")?.addEventListener("change", render);
+document.getElementById("statusFilter")?.addEventListener("change", render);
+document.getElementById("printBtn")?.addEventListener("click", () => {
   preparePrint();
-  setTimeout(() => window.print(), 300);
+  setTimeout(() => window.print(), 400);
 });
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 
-// شروع
+// Start
 initPlanStage();
 initIsoStage();
-updateScale();
 if (!projects.length) createNewProject();
 else {
   renderProjectSelect();
