@@ -2,109 +2,102 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>همیار ناظر - پلان و ایزومتریک گاز</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>همیار ناظر - CAD</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#0F172A">
+  <meta name="theme-color" content="#1E1E1E">
   <script src="https://unpkg.com/konva@9/konva.min.js"></script>
-  <style>
-    .pipe-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      z-index: 1000;
-      align-items: center;
-      justify-content: center;
-    }
-    .pipe-modal.active { display: flex; }
-    .pipe-modal-content {
-      background: #1E293B;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 1.2rem;
-      width: 90%;
-      max-width: 380px;
-      color: #F1F5F9;
-    }
-    .pipe-modal-content h3 { margin: 0 0 1rem; font-size: 1.1rem; }
-    .pipe-modal-content label { display: block; margin: 0.6rem 0 0.2rem; font-size: 0.9rem; }
-    .pipe-modal-content select, .pipe-modal-content input {
-      width: 100%;
-      padding: 0.5rem;
-      border-radius: 6px;
-      border: 1px solid #475569;
-      background: #0F172A;
-      color: #F1F5F9;
-      font-size: 1rem;
-    }
-    .pipe-modal-actions {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 1rem;
-    }
-    .pipe-modal-actions button {
-      flex: 1;
-      padding: 0.6rem;
-      border: none;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    .btn-confirm { background: #10B981; color: #fff; }
-    .btn-cancel { background: #475569; color: #fff; }
-  </style>
 </head>
 <body>
-  <header>
-    <h1>همیار ناظر</h1>
-    <p>دستیار نظارت تأسیسات مکانیکی — پلان معماری و ایزومتریک گاز</p>
-  </header>
+  <!-- Title Bar -->
+  <div class="title-bar">
+    <div class="app-icon"></div>
+    <span class="title">همیار ناظر — Drawing1.dwg</span>
+    <div class="window-controls">
+      <span>—</span>
+      <span>□</span>
+      <span>×</span>
+    </div>
+  </div>
 
-  <main>
-    <section class="project-manager">
-      <h2>مدیریت پروژه‌ها</h2>
-      <div class="form-row">
-        <select id="projectSelect"></select>
-        <button id="newProjectBtn">پروژه جدید</button>
-        <button id="deleteProjectBtn">حذف پروژه</button>
-      </div>
-    </section>
+  <!-- Quick Access Toolbar -->
+  <div class="qat">
+    <button title="پروژه جدید">📄</button>
+    <button title="باز کردن">📂</button>
+    <button title="ذخیره">💾</button>
+    <div class="separator"></div>
+    <button title="بازگشت">↩</button>
+    <button title="از نو">↪</button>
+    <div class="separator"></div>
+    <button id="printBtn" title="چاپ">🖨</button>
+  </div>
 
-    <section class="project-info">
-      <h2>اطلاعات پروژه</h2>
-      <div class="form-row">
-        <input type="text" id="projectName" placeholder="نام پروژه">
-        <input type="text" id="projectAddress" placeholder="آدرس">
+  <!-- Ribbon -->
+  <div class="ribbon">
+    <div class="ribbon-tabs">
+      <button class="ribbon-tab active" data-tab="home">خانه</button>
+      <button class="ribbon-tab" data-tab="insert">درج</button>
+      <button class="ribbon-tab" data-tab="annotate">حاشیه‌نویسی</button>
+      <button class="ribbon-tab" data-tab="view">نما</button>
+    </div>
+    <div class="ribbon-content" id="ribbonHome">
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <button class="ribbon-btn" id="modeWall" title="خط">
+            <span class="icon">╱</span>
+            <span>خط</span>
+          </button>
+          <button class="ribbon-btn" id="modeSpace" title="برچسب فضا">
+            <span class="icon">T</span>
+            <span>متن</span>
+          </button>
+          <button class="ribbon-btn" id="modePipe" title="لوله">
+            <span class="icon">━</span>
+            <span>لوله</span>
+          </button>
+        </div>
+        <div class="ribbon-group-title">ترسیم</div>
       </div>
-      <div class="form-row">
-        <input type="text" id="inspectorName" placeholder="نام ناظر">
-        <input type="text" id="visitDate" placeholder="تاریخ بازدید">
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <button class="ribbon-btn small" id="addSpaceLabelBtn">برچسب فضا</button>
+          <button class="ribbon-btn small" id="addChimneyBtn">دودکش</button>
+          <button class="ribbon-btn small" id="addPackageChimneyBtn">دودکش پکیج</button>
+          <button class="ribbon-btn small" id="addAirVentBtn">دریچه هوا</button>
+        </div>
+        <div class="ribbon-group-title">نمادها</div>
       </div>
-    </section>
-
-    <section class="mech-tools">
-      <h2>ابزار ترسیم پلان و ایزومتریک</h2>
-      <div class="tool-card">
-        <div class="iso-controls">
-          <select id="scaleSelect">
-            <option value="100">مقیاس پلان ۱:۱۰۰</option>
-            <option value="50">مقیاس پلان ۱:۵۰</option>
-          </select>
-          <select id="pipeSize">
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <button class="ribbon-btn small" id="addMeterBtn">کنتور (M)</button>
+          <button class="ribbon-btn small" id="addRiserBtn">رایزر (R)</button>
+          <button class="ribbon-btn small" id="addValveBtn">شیر</button>
+          <button class="ribbon-btn small" id="addElbowBtn">زانویی</button>
+        </div>
+        <div class="ribbon-group-title">تجهیزات</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <button class="ribbon-btn" id="openPipeMenuBtn">
+            <span class="icon">+</span>
+            <span>قطعه لوله</span>
+          </button>
+          <select id="pipeSize" style="margin-top:4px;font-size:11px;padding:2px;">
             <option value="1/2">½″</option>
             <option value="3/4">¾″</option>
             <option value="1">1″</option>
             <option value="1.5">1½″</option>
             <option value="2">2″</option>
           </select>
-          <button id="modeWall" class="mode-btn active">دیوار پلان</button>
-          <button id="modeSpace" class="mode-btn">فضا / برچسب</button>
-          <button id="modePipe" class="mode-btn">لوله ایزومتریک</button>
-          <button id="openPipeMenuBtn">افزودن قطعه لوله</button>
-          <button id="newLineBtn">خط جدید (Shift+کلیک)</button>
-          <select id="spaceNameSelect">
+        </div>
+        <div class="ribbon-group-title">لوله‌کشی</div>
+      </div>
+    </div>
+    <div class="ribbon-content view-hidden" id="ribbonInsert">
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <select id="spaceNameSelect" style="font-size:11px;padding:4px;">
             <option value="آشپزخانه">آشپزخانه</option>
             <option value="پذیرایی">پذیرایی</option>
             <option value="اتاق خواب">اتاق خواب</option>
@@ -116,111 +109,167 @@
             <option value="حیاط">حیاط</option>
             <option value="بالکن">بالکن</option>
           </select>
-          <button id="addSpaceLabelBtn">افزودن برچسب فضا</button>
-          <button id="editLabelBtn">ویرایش برچسب</button>
-          <button id="addChimneyBtn">دودکش</button>
-          <button id="addPackageChimneyBtn">دودکش پکیج (فلش سبز)</button>
-          <button id="addAirVentBtn">دریچه تأمین هوا</button>
-          <button id="dirNorth">شمال</button>
-          <button id="dirEast">شرق</button>
-          <button id="dirSouth">جنوب</button>
-          <button id="dirWest">غرب</button>
-          <button id="dirUp">بالا</button>
-          <button id="dirDown">پایین</button>
-          <button id="addElbowBtn">زانویی</button>
-          <button id="addValveBtn">شیر</button>
-          <button id="addMeterBtn">کنتور (M)</button>
-          <button id="addRiserBtn">رایزر (R)</button>
-          <select id="consumerType">
+          <select id="consumerType" style="font-size:11px;padding:4px;margin-top:4px;">
             <option value="H">بخاری (H)</option>
             <option value="GC">اجاق (GC)</option>
             <option value="WH">آبگرمکن (WH)</option>
             <option value="RC">پلوپز (RC)</option>
             <option value="P">پکیج</option>
           </select>
-          <button id="addConsumerBtn">مصرف‌کننده</button>
-          <button id="addLabelBtn">برچسب طول</button>
-          <button id="clearCanvasBtn">پاک کردن</button>
-          <button id="saveIsoBtn">ذخیره</button>
         </div>
-
-        <div class="iso-layout">
-          <div class="plan-panel">
-            <h4>پلان ۲بعدی معماری (مقیاس ۱:۱۰۰)</h4>
-            <div id="planContainer"></div>
-          </div>
-          <div class="iso-panel">
-            <h4>نمای ایزومتریک گاز (تناسب طول‌ها)</h4>
-            <div id="isoContainer"></div>
-          </div>
-        </div>
-
-        <p class="legend">
-          <strong>راهنمای ترسیم:</strong><br>
-          ۱. دیوارها و فضاها را با برچسب بکشید.<br>
-          ۲. دودکش و دریچه تأمین هوا را با دکمه‌های مربوطه اضافه کنید. روی نماد دوبار کلیک کنید تا قطر یا ابعاد را ویرایش کنید.<br>
-          ۳. حالت لوله را انتخاب کنید و با دکمه «افزودن قطعه لوله» قطعات را بکشید.
-        </p>
+        <div class="ribbon-group-title">انتخاب</div>
       </div>
-    </section>
-
-    <section class="controls">
-      <input type="search" id="search" placeholder="جستجو در چک‌لیست...">
-      <select id="categoryFilter">
-        <option value="all">همه دسته‌ها</option>
-        <option value="SAFETY">ایمنی</option>
-        <option value="BEFORE_CONSTRUCTION">قبل از ساخت</option>
-        <option value="DURING_CONSTRUCTION">حین ساخت</option>
-        <option value="BEFORE_FINAL_APPROVAL">قبل از تأیید نهایی</option>
-      </select>
-      <select id="statusFilter">
-        <option value="all">همه وضعیت‌ها</option>
-        <option value="NOT_COMPLETED">بررسی‌نشده</option>
-        <option value="COMPLETED">تأیید</option>
-        <option value="REQUIRES_CORRECTION">نیاز به اصلاح</option>
-      </select>
-      <button id="printBtn">تولید گزارش PDF (شامل نقشه‌ها)</button>
-    </section>
-
-    <section id="checklist"></section>
-
-    <section id="report" class="print-only">
-      <h2>گزارش نظارت تأسیسات مکانیکی</h2>
-      <div id="reportHeader"></div>
-      <div id="reportMaps"></div>
-      <div id="reportContent"></div>
-      <div id="reportSummary"></div>
-    </section>
-  </main>
-
-  <!-- Pipe Segment Modal -->
-  <div id="pipeModal" class="pipe-modal">
-    <div class="pipe-modal-content">
-      <h3>افزودن قطعه لوله</h3>
-      <label>سایز لوله</label>
-      <select id="modalPipeSize">
-        <option value="1/2">½″</option>
-        <option value="3/4">¾″</option>
-        <option value="1">1″</option>
-        <option value="1.5">1½″</option>
-        <option value="2">2″</option>
-      </select>
-      <label>جهت</label>
-      <select id="modalDirection">
-        <option value="north">شمال</option>
-        <option value="south">جنوب</option>
-        <option value="east">شرق</option>
-        <option value="west">غرب</option>
-        <option value="up">بالا</option>
-        <option value="down">پایین</option>
-      </select>
-      <label>طول (سانتی‌متر)</label>
-      <input type="number" id="modalLength" value="100" min="10" max="2000" step="5">
-      <div class="pipe-modal-actions">
-        <button class="btn-confirm" id="confirmPipeBtn">تأیید و ترسیم</button>
-        <button class="btn-cancel" id="cancelPipeBtn">انصراف</button>
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <button class="ribbon-btn small" id="addConsumerBtn">مصرف‌کننده</button>
+          <button class="ribbon-btn small" id="addLabelBtn">برچسب طول</button>
+        </div>
+        <div class="ribbon-group-title">درج</div>
       </div>
     </div>
+    <div class="ribbon-content view-hidden" id="ribbonAnnotate">
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <button class="ribbon-btn small" id="editLabelBtn">ویرایش متن</button>
+          <button class="ribbon-btn small" id="newLineBtn">خط جدید</button>
+        </div>
+        <div class="ribbon-group-title">ویرایش</div>
+      </div>
+    </div>
+    <div class="ribbon-content view-hidden" id="ribbonView">
+      <div class="ribbon-group">
+        <div class="ribbon-buttons">
+          <select id="scaleSelect" style="font-size:11px;padding:4px;">
+            <option value="100">مقیاس ۱:۱۰۰</option>
+            <option value="50">مقیاس ۱:۵۰</option>
+          </select>
+          <button class="ribbon-btn small" id="clearCanvasBtn" style="margin-top:4px;">پاک کردن</button>
+        </div>
+        <div class="ribbon-group-title">نما</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="main-container">
+    <!-- Side Panel -->
+    <div class="side-panel">
+      <div class="panel-header">
+        <span>لایه‌ها</span>
+      </div>
+      <div class="panel-content">
+        <div class="layer-item active">
+          <div class="layer-color" style="background:#CBD5E1"></div>
+          <span>دیوار</span>
+        </div>
+        <div class="layer-item">
+          <div class="layer-color" style="background:#10B981"></div>
+          <span>فضاها</span>
+        </div>
+        <div class="layer-item">
+          <div class="layer-color" style="background:#EF4444"></div>
+          <span>دودکش</span>
+        </div>
+        <div class="layer-item">
+          <div class="layer-color" style="background:#3B82F6"></div>
+          <span>لوله‌کشی</span>
+        </div>
+      </div>
+      <div class="panel-header">
+        <span>پروژه</span>
+      </div>
+      <div class="panel-content">
+        <select id="projectSelect" style="width:100%;padding:4px;font-size:11px;margin-bottom:4px;"></select>
+        <button class="btn-secondary" id="newProjectBtn" style="width:100%;margin-bottom:4px;">پروژه جدید</button>
+        <button class="btn-secondary" id="deleteProjectBtn" style="width:100%;">حذف پروژه</button>
+        <input type="text" id="projectName" placeholder="نام پروژه" style="width:100%;padding:4px;margin-top:8px;font-size:11px;background:#1E1E1E;border:1px solid #3C3C3C;color:#CCC;">
+        <input type="text" id="projectAddress" placeholder="آدرس" style="width:100%;padding:4px;margin-top:4px;font-size:11px;background:#1E1E1E;border:1px solid #3C3C3C;color:#CCC;">
+        <input type="text" id="inspectorName" placeholder="نام ناظر" style="width:100%;padding:4px;margin-top:4px;font-size:11px;background:#1E1E1E;border:1px solid #3C3C3C;color:#CCC;">
+        <input type="text" id="visitDate" placeholder="تاریخ" style="width:100%;padding:4px;margin-top:4px;font-size:11px;background:#1E1E1E;border:1px solid #3C3C3C;color:#CCC;">
+      </div>
+    </div>
+
+    <!-- Drawing Area -->
+    <div class="drawing-area">
+      <div class="drawing-canvas-container">
+        <div id="planContainer"></div>
+        <div id="isoContainer" class="view-hidden"></div>
+      </div>
+      <div class="view-tabs">
+        <button class="view-tab active" id="tabPlan">پلان</button>
+        <button class="view-tab" id="tabIso">ایزومتریک</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Line -->
+  <div class="command-line">
+    <span class="prompt">Command:</span>
+    <input type="text" id="commandInput" placeholder="دستور را وارد کنید...">
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-coords" id="statusCoords">0.00, 0.00</div>
+    <div class="status-item active" id="statusSnap" title="Snap">SNAP</div>
+    <div class="status-item active" id="statusGrid" title="Grid">GRID</div>
+    <div class="status-item" id="statusOrtho" title="Ortho">ORTHO</div>
+    <div class="status-item" id="statusPolar" title="Polar">POLAR</div>
+    <div style="flex:1"></div>
+    <div class="status-item" id="statusMode">دیوار</div>
+  </div>
+
+  <!-- Pipe Modal -->
+  <div id="pipeModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <span>افزودن قطعه لوله</span>
+        <span style="cursor:pointer" id="closeModalBtn">×</span>
+      </div>
+      <div class="modal-body">
+        <label>سایز لوله</label>
+        <select id="modalPipeSize">
+          <option value="1/2">½″</option>
+          <option value="3/4">¾″</option>
+          <option value="1">1″</option>
+          <option value="1.5">1½″</option>
+          <option value="2">2″</option>
+        </select>
+        <label>جهت</label>
+        <select id="modalDirection">
+          <option value="north">شمال</option>
+          <option value="south">جنوب</option>
+          <option value="east">شرق</option>
+          <option value="west">غرب</option>
+          <option value="up">بالا</option>
+          <option value="down">پایین</option>
+        </select>
+        <label>طول (سانتی‌متر)</label>
+        <input type="number" id="modalLength" value="100" min="10" max="2000">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelPipeBtn">انصراف</button>
+        <button class="btn-primary" id="confirmPipeBtn">تأیید</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden elements for compatibility -->
+  <div style="display:none">
+    <button id="dirNorth"></button>
+    <button id="dirEast"></button>
+    <button id="dirSouth"></button>
+    <button id="dirWest"></button>
+    <button id="dirUp"></button>
+    <button id="dirDown"></button>
+    <input id="search">
+    <select id="categoryFilter"><option value="all">all</option></select>
+    <select id="statusFilter"><option value="all">all</option></select>
+    <div id="checklist"></div>
+    <div id="reportHeader"></div>
+    <div id="reportMaps"></div>
+    <div id="reportContent"></div>
+    <div id="reportSummary"></div>
   </div>
 
   <script src="app.js"></script>
