@@ -51,10 +51,14 @@ function loadCurrentProject() {
   const p = projects.find(x => x.id === currentProjectId);
   if (!p) { if (!projects.length) createNewProject(); return; }
   items = p.checklist || JSON.parse(JSON.stringify(checklistData));
-  document.getElementById("projectName").value = p.name || "";
-  document.getElementById("projectAddress").value = p.address || "";
-  document.getElementById("inspectorName").value = p.inspector || "";
-  document.getElementById("visitDate").value = p.date || "";
+  const nameEl = document.getElementById("projectName");
+  if (nameEl) nameEl.value = p.name || "";
+  const addrEl = document.getElementById("projectAddress");
+  if (addrEl) addrEl.value = p.address || "";
+  const inspEl = document.getElementById("inspectorName");
+  if (inspEl) inspEl.value = p.inspector || "";
+  const dateEl = document.getElementById("visitDate");
+  if (dateEl) dateEl.value = p.date || "";
 
   if (p.planJson) {
     try { planStage = Konva.Node.create(p.planJson, "planContainer"); setupPlanEvents(); } catch(e) { initPlanStage(); }
@@ -68,10 +72,14 @@ function loadCurrentProject() {
 function saveCurrentProject() {
   const p = projects.find(x => x.id === currentProjectId);
   if (!p) return;
-  p.name = document.getElementById("projectName").value;
-  p.address = document.getElementById("projectAddress").value;
-  p.inspector = document.getElementById("inspectorName").value;
-  p.date = document.getElementById("visitDate").value;
+  const nameEl = document.getElementById("projectName");
+  if (nameEl) p.name = nameEl.value;
+  const addrEl = document.getElementById("projectAddress");
+  if (addrEl) p.address = addrEl.value;
+  const inspEl = document.getElementById("inspectorName");
+  if (inspEl) p.inspector = inspEl.value;
+  const dateEl = document.getElementById("visitDate");
+  if (dateEl) p.date = dateEl.value;
   p.checklist = items;
   if (planStage) p.planJson = planStage.toJSON();
   if (isoStage) p.isoJson = isoStage.toJSON();
@@ -80,20 +88,25 @@ function saveCurrentProject() {
 
 function renderProjectSelect() {
   const sel = document.getElementById("projectSelect");
+  if (!sel) return;
   sel.innerHTML = projects.map(p => `<option value="${p.id}" ${p.id===currentProjectId?"selected":""}>${p.name||"پروژه"}</option>`).join("");
 }
 
 function render() {
-  const search = (document.getElementById("search").value || "").toLowerCase();
-  const cat = document.getElementById("categoryFilter").value;
-  const stat = document.getElementById("statusFilter").value;
+  const searchEl = document.getElementById("search");
+  const catEl = document.getElementById("categoryFilter");
+  const statEl = document.getElementById("statusFilter");
+  const search = (searchEl ? searchEl.value : "").toLowerCase();
+  const cat = catEl ? catEl.value : "all";
+  const stat = statEl ? statEl.value : "all";
   const filtered = items.filter(it => {
     const s = (it.title+it.regulation).toLowerCase().includes(search);
     const c = cat==="all" || it.category===cat;
     const st = stat==="all" || it.status===stat;
     return s && c && st;
   });
-  document.getElementById("checklist").innerHTML = filtered.map(it => `
+  const checklistEl = document.getElementById("checklist");
+  if (checklistEl) checklistEl.innerHTML = filtered.map(it => `
     <div class="item ${it.priority}">
       <h3>${it.title}</h3>
       <div class="meta">مرجع: ${it.regulation}</div>
@@ -107,18 +120,21 @@ function render() {
   `).join("");
 
   const proj = projects.find(x=>x.id===currentProjectId) || {};
-  document.getElementById("reportHeader").innerHTML = `
+  const reportHeader = document.getElementById("reportHeader");
+  if (reportHeader) reportHeader.innerHTML = `
     <p><strong>نام پروژه:</strong> ${proj.name||"—"}</p>
     <p><strong>آدرس:</strong> ${proj.address||"—"}</p>
     <p><strong>ناظر:</strong> ${proj.inspector||"—"} | <strong>تاریخ:</strong> ${proj.date||"—"}</p>
     <p>پیرو بازدید به عمل آمده در تاریخ ${proj.date||"—"} از پروژه مذکور، گزارش نظارت به شرح ذیل ارائه می‌گردد.</p>
   `;
-  document.getElementById("reportContent").innerHTML = filtered.map(it => `
+  const reportContent = document.getElementById("reportContent");
+  if (reportContent) reportContent.innerHTML = filtered.map(it => `
     <div class="item"><strong>${it.title}</strong><br>وضعیت: ${statusName(it.status)} | ${it.regulation}</div>
   `).join("");
   const tot=items.length, ok=items.filter(i=>i.status==="COMPLETED").length;
   const fix=items.filter(i=>i.status==="REQUIRES_CORRECTION").length;
-  document.getElementById("reportSummary").innerHTML = `<h3>خلاصه</h3><p>کل: ${tot} | تأیید: ${ok} | اصلاح: ${fix} | باقی: ${tot-ok-fix}</p>`;
+  const reportSummary = document.getElementById("reportSummary");
+  if (reportSummary) reportSummary.innerHTML = `<h3>خلاصه</h3><p>کل: ${tot} | تأیید: ${ok} | اصلاح: ${fix} | باقی: ${tot-ok-fix}</p>`;
 }
 
 function statusName(s){ return {NOT_COMPLETED:"بررسی‌نشده",COMPLETED:"تأیید",REQUIRES_CORRECTION:"نیاز به اصلاح"}[s]||s; }
@@ -146,16 +162,19 @@ const isoVectors = {
 };
 
 function getPipeColor() {
-  const s = document.getElementById("pipeSize").value;
+  const el = document.getElementById("pipeSize");
+  const s = el ? el.value : "1/2";
   return {"1/2":"#3B82F6","3/4":"#10B981","1":"#F59E0B","1.5":"#EF4444","2":"#8B5CF6"}[s] || "#3B82F6";
 }
 
 function getPixelsPerMeter() {
-  const scale = parseInt(document.getElementById("scaleSelect").value) || 100;
+  const el = document.getElementById("scaleSelect");
+  const scale = el ? parseInt(el.value) || 100 : 100;
   return scale === 50 ? 60 : 40;
 }
 
 function updateMarker(stage, point, isIso) {
+  if (!stage) return;
   const layer = stage.findOne("Layer") || stage.children[0];
   if (isIso) {
     if (isoMarker) isoMarker.destroy();
@@ -175,6 +194,7 @@ function updateMarker(stage, point, isIso) {
 
 function initPlanStage() {
   const container = document.getElementById("planContainer");
+  if (!container) return;
   const w = container.clientWidth || 500;
   const h = 420;
   planStage = new Konva.Stage({ container: "planContainer", width: w, height: h });
@@ -194,6 +214,7 @@ function initPlanStage() {
 }
 
 function setupPlanEvents() {
+  if (!planStage) return;
   planStage.off("pointerdown");
   planStage.on("pointerdown", function (e) {
     if (currentMode === "space") {
@@ -236,6 +257,7 @@ function setupPlanEvents() {
 
 function initIsoStage() {
   const container = document.getElementById("isoContainer");
+  if (!container) return;
   const w = container.clientWidth || 700;
   const h = 480;
   isoStage = new Konva.Stage({ container: "isoContainer", width: w, height: h });
@@ -257,6 +279,7 @@ function initIsoStage() {
 }
 
 function setupIsoEvents() {
+  if (!isoStage) return;
   isoStage.off("pointerdown");
   isoStage.on("pointerdown", function (e) {
     if (currentMode !== "pipe") return;
@@ -327,11 +350,13 @@ function addSymbol(type) {
     group.add(new Konva.Circle({ radius: 12, stroke: "#EF4444", strokeWidth: 3 }));
     group.add(new Konva.Text({ x: -5, y: -7, text: "R", fontSize: 16, fill: "#EF4444", fontStyle: "bold" }));
   } else if (type === "consumer") {
-    const t = document.getElementById("consumerType").value;
+    const tEl = document.getElementById("consumerType");
+    const t = tEl ? tEl.value : "H";
     group.add(new Konva.Rect({ x: -16, y: -12, width: 32, height: 24, stroke: "#10B981", strokeWidth: 2, cornerRadius: 4 }));
     group.add(new Konva.Text({ x: -10, y: -6, text: t, fontSize: 14, fill: "#10B981", fontStyle: "bold" }));
   } else if (type === "label") {
-    const size = document.getElementById("pipeSize").value;
+    const sizeEl = document.getElementById("pipeSize");
+    const size = sizeEl ? sizeEl.value : "1/2";
     group.add(new Konva.Text({ x: 10, y: -10, text: size + "″", fontSize: 13, fill: "#fff" }));
   }
   layer.add(group);
@@ -358,6 +383,7 @@ function preparePrint() {
 
 // ========== Space Labels ==========
 function createSpaceLabel(text, x, y) {
+  if (!planStage) return;
   const layer = planStage.children[0];
   const group = new Konva.Group({
     x: x || planStage.width() / 2,
@@ -415,6 +441,7 @@ function createSpaceLabel(text, x, y) {
 }
 
 function selectLabel(group) {
+  if (!planStage) return;
   const layer = planStage.children[0];
   if (labelTransformer) {
     labelTransformer.destroy();
@@ -521,7 +548,7 @@ function drawPipeSegment(size, direction, lengthCm, isIso) {
 
 // ========== Chimney & Air Vent ==========
 function createChimney(x, y, diameter, isPackage) {
-  if (!planStage) return;
+  if (!planStage) { alert("ابتدا پلان را بارگذاری کنید"); return; }
   const layer = planStage.children[0];
   const group = new Konva.Group({
     x: x || planStage.width() / 2,
@@ -577,7 +604,7 @@ function createChimney(x, y, diameter, isPackage) {
 }
 
 function createAirVent(x, y) {
-  if (!planStage) return;
+  if (!planStage) { alert("ابتدا پلان را بارگذاری کنید"); return; }
   const layer = planStage.children[0];
   const group = new Konva.Group({
     x: x || planStage.width() / 2,
@@ -631,108 +658,131 @@ function createAirVent(x, y) {
   return group;
 }
 
-// ========== Events ==========
-function bindButton(id, handler) {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener("click", handler);
-}
-
-bindButton("modeWall", () => {
-  currentMode = "wall";
-  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("modeWall").classList.add("active");
-  deselectLabel();
-});
-bindButton("modeSpace", () => {
-  currentMode = "space";
-  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("modeSpace").classList.add("active");
-});
-bindButton("modePipe", () => {
-  currentMode = "pipe";
-  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("modePipe").classList.add("active");
-});
-
-bindButton("newLineBtn", () => { window._forceNewLine = true; alert("حالت خط جدید فعال شد. روی بوم کلیک کنید."); });
-
-["dirNorth","dirEast","dirSouth","dirWest","dirUp","dirDown"].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener("click", () => {
-    currentDir = id.replace("dir","").toLowerCase();
-    document.querySelectorAll(".iso-controls button").forEach(b => b.style.opacity = "1");
-    el.style.opacity = "0.65";
-  });
-});
-
-bindButton("addElbowBtn", () => addSymbol("elbow"));
-bindButton("addValveBtn", () => addSymbol("valve"));
-bindButton("addMeterBtn", () => addSymbol("meter"));
-bindButton("addRiserBtn", () => addSymbol("riser"));
-bindButton("addConsumerBtn", () => addSymbol("consumer"));
-bindButton("addSpaceLabelBtn", () => {
-  const name = document.getElementById("spaceNameSelect").value || "فضا";
-  createSpaceLabel(name);
-});
-bindButton("editLabelBtn", () => {
-  if (!selectedLabel) { alert("ابتدا یک برچسب را انتخاب کنید"); return; }
-  const textNode = selectedLabel.findOne(".labelText");
-  if (textNode) {
-    const newText = prompt("نام فضا را ویرایش کنید:", textNode.text());
-    if (newText !== null && newText.trim() !== "") {
-      textNode.text(newText.trim());
-      planStage.children[0].batchDraw();
-      saveCurrentProject();
+// ========== Events - wrapped in DOMContentLoaded ==========
+function initApp() {
+  function bindButton(id, handler) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("click", handler);
+      el.style.cursor = "pointer";
+    } else {
+      console.warn("Button not found:", id);
     }
   }
-});
 
-// New buttons
-bindButton("openPipeMenuBtn", openPipeModal);
-bindButton("addChimneyBtn", () => createChimney(null, null, "Ø10", false));
-bindButton("addPackageChimneyBtn", () => createChimney(null, null, "Ø15", true));
-bindButton("addAirVentBtn", () => createAirVent());
+  bindButton("modeWall", () => {
+    currentMode = "wall";
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    const el = document.getElementById("modeWall");
+    if (el) el.classList.add("active");
+    deselectLabel();
+  });
+  bindButton("modeSpace", () => {
+    currentMode = "space";
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    const el = document.getElementById("modeSpace");
+    if (el) el.classList.add("active");
+  });
+  bindButton("modePipe", () => {
+    currentMode = "pipe";
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    const el = document.getElementById("modePipe");
+    if (el) el.classList.add("active");
+  });
 
-// Modal buttons
-const confirmBtn = document.getElementById("confirmPipeBtn");
-if (confirmBtn) confirmBtn.addEventListener("click", () => {
-  const size = document.getElementById("modalPipeSize").value;
-  const dir = document.getElementById("modalDirection").value;
-  const len = parseFloat(document.getElementById("modalLength").value) || 100;
-  const isIso = currentMode === "pipe";
-  drawPipeSegment(size, dir, len, isIso);
-  closePipeModal();
-});
+  bindButton("newLineBtn", () => { window._forceNewLine = true; alert("حالت خط جدید فعال شد. روی بوم کلیک کنید."); });
 
-const cancelBtn = document.getElementById("cancelPipeBtn");
-if (cancelBtn) cancelBtn.addEventListener("click", closePipeModal);
+  ["dirNorth","dirEast","dirSouth","dirWest","dirUp","dirDown"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", () => {
+      currentDir = id.replace("dir","").toLowerCase();
+      document.querySelectorAll(".iso-controls button").forEach(b => b.style.opacity = "1");
+      el.style.opacity = "0.65";
+    });
+  });
 
-// Project buttons
-bindButton("newProjectBtn", createNewProject);
-bindButton("deleteProjectBtn", deleteCurrentProject);
-document.getElementById("projectSelect")?.addEventListener("change", function() {
-  currentProjectId = this.value;
-  saveAll();
-  loadCurrentProject();
-  render();
-});
+  bindButton("addElbowBtn", () => addSymbol("elbow"));
+  bindButton("addValveBtn", () => addSymbol("valve"));
+  bindButton("addMeterBtn", () => addSymbol("meter"));
+  bindButton("addRiserBtn", () => addSymbol("riser"));
+  bindButton("addConsumerBtn", () => addSymbol("consumer"));
+  bindButton("addSpaceLabelBtn", () => {
+    const nameEl = document.getElementById("spaceNameSelect");
+    const name = nameEl ? nameEl.value : "فضا";
+    createSpaceLabel(name);
+  });
+  bindButton("editLabelBtn", () => {
+    if (!selectedLabel) { alert("ابتدا یک برچسب را انتخاب کنید"); return; }
+    const textNode = selectedLabel.findOne(".labelText");
+    if (textNode) {
+      const newText = prompt("نام فضا را ویرایش کنید:", textNode.text());
+      if (newText !== null && newText.trim() !== "") {
+        textNode.text(newText.trim());
+        if (planStage) planStage.children[0].batchDraw();
+        saveCurrentProject();
+      }
+    }
+  });
 
-// Search and filters
-["search", "categoryFilter", "statusFilter"].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener("input", render);
-});
+  // New buttons
+  bindButton("openPipeMenuBtn", openPipeModal);
+  bindButton("addChimneyBtn", () => createChimney(null, null, "Ø10", false));
+  bindButton("addPackageChimneyBtn", () => createChimney(null, null, "Ø15", true));
+  bindButton("addAirVentBtn", () => createAirVent());
 
-// Print
-bindButton("printBtn", () => {
-  preparePrint();
-  window.print();
-});
+  // Modal buttons
+  const confirmBtn = document.getElementById("confirmPipeBtn");
+  if (confirmBtn) confirmBtn.addEventListener("click", () => {
+    const sizeEl = document.getElementById("modalPipeSize");
+    const dirEl = document.getElementById("modalDirection");
+    const lenEl = document.getElementById("modalLength");
+    const size = sizeEl ? sizeEl.value : "1/2";
+    const dir = dirEl ? dirEl.value : "east";
+    const len = lenEl ? parseFloat(lenEl.value) || 100 : 100;
+    const isIso = currentMode === "pipe";
+    drawPipeSegment(size, dir, len, isIso);
+    closePipeModal();
+  });
 
-// Init
-if (!projects.length) createNewProject();
-else {
-  renderProjectSelect();
-  loadCurrentProject();
-  render();
+  const cancelBtn = document.getElementById("cancelPipeBtn");
+  if (cancelBtn) cancelBtn.addEventListener("click", closePipeModal);
+
+  // Project buttons
+  bindButton("newProjectBtn", createNewProject);
+  bindButton("deleteProjectBtn", deleteCurrentProject);
+  const projSel = document.getElementById("projectSelect");
+  if (projSel) projSel.addEventListener("change", function() {
+    currentProjectId = this.value;
+    saveAll();
+    loadCurrentProject();
+    render();
+  });
+
+  // Search and filters
+  ["search", "categoryFilter", "statusFilter"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", render);
+  });
+
+  // Print
+  bindButton("printBtn", () => {
+    preparePrint();
+    window.print();
+  });
+
+  // Init
+  if (!projects.length) createNewProject();
+  else {
+    renderProjectSelect();
+    loadCurrentProject();
+    render();
+  }
+
+  console.log("همیار ناظر initialized");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
 }
