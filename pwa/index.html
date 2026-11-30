@@ -8,6 +8,53 @@
   <link rel="stylesheet" href="style.css">
   <meta name="theme-color" content="#0F172A">
   <script src="https://unpkg.com/konva@9/konva.min.js"></script>
+  <style>
+    .pipe-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .pipe-modal.active { display: flex; }
+    .pipe-modal-content {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.2rem;
+      width: 90%;
+      max-width: 380px;
+      color: #F1F5F9;
+    }
+    .pipe-modal-content h3 { margin: 0 0 1rem; font-size: 1.1rem; }
+    .pipe-modal-content label { display: block; margin: 0.6rem 0 0.2rem; font-size: 0.9rem; }
+    .pipe-modal-content select, .pipe-modal-content input {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0F172A;
+      color: #F1F5F9;
+      font-size: 1rem;
+    }
+    .pipe-modal-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .pipe-modal-actions button {
+      flex: 1;
+      padding: 0.6rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-confirm { background: #10B981; color: #fff; }
+    .btn-cancel { background: #475569; color: #fff; }
+  </style>
 </head>
 <body>
   <header>
@@ -55,6 +102,7 @@
           <button id="modeWall" class="mode-btn active">دیوار پلان</button>
           <button id="modeSpace" class="mode-btn">فضا / برچسب</button>
           <button id="modePipe" class="mode-btn">لوله ایزومتریک</button>
+          <button id="openPipeMenuBtn">افزودن قطعه لوله</button>
           <button id="newLineBtn">خط جدید (Shift+کلیک)</button>
           <select id="spaceNameSelect">
             <option value="آشپزخانه">آشپزخانه</option>
@@ -106,10 +154,9 @@
 
         <p class="legend">
           <strong>راهنمای ترسیم:</strong><br>
-          ۱. حالت «دیوار پلان» را انتخاب کنید و دیوارهای شماتیک را بکشید (کلیک برای ادامه، Shift برای خط جدید).<br>
-          ۲. حالت «فضا / برچسب» را انتخاب کنید، نام فضا را از لیست انتخاب و دکمه «افزودن برچسب» را بزنید.<br>
-          ۳. برچسب را بکشید، با دستگیره‌ها اندازه و چرخش را تغییر دهید. دوبار کلیک برای ویرایش متن.<br>
-          ۴. سپس محل رگولاتور و لوله‌ها را روی پلان مشخص کنید.
+          ۱. دیوارها و فضاها را با برچسب بکشید.<br>
+          ۲. حالت لوله را انتخاب کنید. دکمه «افزودن قطعه لوله» یا نگه داشتن طولانی روی بوم، منوی انتخاب سایز، جهت و طول را باز می‌کند.<br>
+          ۳. جهت (شمال/جنوب/شرق/غرب/بالا/پایین)، طول (سانتی‌متر) و سایز را انتخاب و تأیید کنید. قطعه از نقطه فعلی کشیده می‌شود.
         </p>
       </div>
     </section>
@@ -142,6 +189,36 @@
       <div id="reportSummary"></div>
     </section>
   </main>
+
+  <!-- Pipe Segment Modal -->
+  <div id="pipeModal" class="pipe-modal">
+    <div class="pipe-modal-content">
+      <h3>افزودن قطعه لوله</h3>
+      <label>سایز لوله</label>
+      <select id="modalPipeSize">
+        <option value="1/2">½″</option>
+        <option value="3/4">¾″</option>
+        <option value="1">1″</option>
+        <option value="1.5">1½″</option>
+        <option value="2">2″</option>
+      </select>
+      <label>جهت</label>
+      <select id="modalDirection">
+        <option value="north">شمال</option>
+        <option value="south">جنوب</option>
+        <option value="east">شرق</option>
+        <option value="west">غرب</option>
+        <option value="up">بالا</option>
+        <option value="down">پایین</option>
+      </select>
+      <label>طول (سانتی‌متر)</label>
+      <input type="number" id="modalLength" value="100" min="10" max="2000" step="5">
+      <div class="pipe-modal-actions">
+        <button class="btn-confirm" id="confirmPipeBtn">تأیید و ترسیم</button>
+        <button class="btn-cancel" id="cancelPipeBtn">انصراف</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
