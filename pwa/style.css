@@ -1,7 +1,4 @@
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
   font-family: "Vazirmatn", "Tahoma", sans-serif;
   margin: 0;
@@ -29,7 +26,6 @@ header h1 { margin: 0; font-size: 1.4rem; }
   padding: 1rem;
   margin-bottom: 1rem;
 }
-.tool-card h3 { margin-top: 0; }
 .iso-controls {
   display: flex;
   flex-wrap: wrap;
@@ -46,12 +42,12 @@ header h1 { margin: 0; font-size: 1.4rem; }
   font-size: 0.9rem;
   min-height: 42px;
 }
+.iso-controls .mode-btn.active { background: #10B981; }
 .iso-controls select {
   background: #1E293B;
   color: #F1F5F9;
   border: 1px solid #334155;
 }
-.iso-controls button:active { background: #2563EB; }
 .iso-layout {
   display: flex;
   gap: 1rem;
@@ -67,26 +63,20 @@ header h1 { margin: 0; font-size: 1.4rem; }
 @media (min-width: 800px) {
   .plan-panel, .iso-panel { flex: 1 1 45%; }
 }
-.plan-panel h4, .iso-panel h4 {
-  margin: 0 0 0.5rem 0;
-  text-align: center;
-  font-size: 0.95rem;
-}
-#isoCanvas, #planCanvas {
+#planContainer, #isoContainer {
+  width: 100%;
+  height: 420px;
+  background: #0F172A;
   border: 2px solid #334155;
   border-radius: 8px;
-  background: #0F172A;
-  width: 100%;
-  height: auto;
-  display: block;
   touch-action: none;
-  cursor: crosshair;
 }
 .legend {
   font-size: 0.85rem;
   color: #CBD5E1;
-  text-align: center;
-  margin-top: 0.5rem;
+  text-align: right;
+  margin-top: 0.8rem;
+  line-height: 1.7;
 }
 .form-row {
   display: flex;
@@ -129,31 +119,12 @@ header h1 { margin: 0; font-size: 1.4rem; }
 }
 .item.CRITICAL { border-right-color: #EF4444; }
 .item.HIGH { border-right-color: #F59E0B; }
-.status-buttons {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
-}
-.status-buttons button {
-  padding: 0.45rem 0.7rem;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  min-height: 38px;
-}
+.status-buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.status-buttons button { padding: 0.45rem 0.7rem; border: none; border-radius: 6px; cursor: pointer; min-height: 38px; }
 .btn-not { background: #475569; color: white; }
 .btn-ok { background: #10B981; color: white; }
 .btn-fix { background: #EF4444; color: white; }
-.notes {
-  width: 100%;
-  margin-top: 0.5rem;
-  padding: 0.5rem;
-  background: #0F172A;
-  color: white;
-  border: 1px solid #334155;
-  border-radius: 6px;
-}
+.notes { width: 100%; margin-top: 0.5rem; padding: 0.5rem; background: #0F172A; color: white; border: 1px solid #334155; border-radius: 6px; }
 .print-only { display: none; }
 @media print {
   body { background: white; color: black; }
