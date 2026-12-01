@@ -1,4 +1,4 @@
-const CACHE_NAME = "hamyar-nazer-v15";
+const CACHE_NAME = "hamyar-nazer-v16";
 const ASSETS = ["./", "index.html", "style.css", "app.js", "manifest.json"];
 
 self.addEventListener("install", e => {
